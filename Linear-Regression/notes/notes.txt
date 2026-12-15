@@ -1,0 +1,173 @@
+what we're learning today: loading, checking, and saving data
+
+today i started a small linear regression project with a real dataset: california housing. i'm using scikit-learn to load it, then pandas to take a look at the data and save a copy.
+
+the basic steps are:
+1. load the dataset
+2. put the data into a pandas dataframe
+3. check what's in the dataframe
+4. look for missing or duplicate rows
+5. save the cleaned-up copy as a csv file
+
+
+project layout
+
+the project files are organised roughly like this:
+
+    Linear-Regression/
+    |-- data/
+    |   |-- processed/
+    |-- src/
+    |   |-- preprocessing.py
+    |-- evaluation/
+    |-- tests/
+    |-- notes/
+    |   |-- notes.txt
+    |-- requirements.txt
+    |-- .gitignore
+    |-- Readme.md
+
+
+loading the dataset
+
+scikit-learn has a helper that fetches the california housing dataset:
+
+    from sklearn.datasets import fetch_california_housing
+    dataset = fetch_california_housing()
+
+some useful parts of the result:
+
+- `dataset.data` has the input features, which we call `X`
+- `dataset.target` has the values we want to predict, which we call `y`
+- `dataset.feature_names` has the feature names
+
+the model uses `X` to learn how to predict `y`.
+
+
+turning the data into a dataframe
+
+i used pandas to put the feature data into a table, then added the target as another column:
+
+    df = pd.DataFrame(
+        X,
+        columns=dataset.feature_names
+    )
+
+    df["MedHouseVal"] = np.asarray(y)
+
+`pd.DataFrame()` builds the table. the `columns` argument gives each feature its name, and the last line adds the target values. `np.asarray()` makes sure `y` is a numpy array.
+
+the finished dataframe has 8 input features and 1 target column.
+
+
+using a class
+
+i put the related work into a class called `DataPreprocessor`. a class is a handy way to keep data and the methods that use it together.
+
+a few python basics from this example:
+
+- `class` starts a class definition
+- `__init__()` runs when a new object is created
+- `self` refers to that particular object
+- `self.data` is an attribute where the object keeps the dataframe
+- a method is a function that belongs to a class
+
+for example:
+
+    class DataPreprocessor:
+
+        def __init__(self):
+            self.data = None
+
+at first, `self.data` is `None` because the dataset hasn't been loaded yet.
+
+
+loading the data
+
+the `load_data()` method does a few things:
+
+1. fetches the california housing dataset
+2. gets the feature data and target values
+3. creates a dataframe from the features
+4. adds the target column
+5. stores the dataframe in `self.data`
+6. returns the dataframe
+
+storing it on `self.data` means the other methods on the same object can use it too.
+
+
+checking the data
+
+the `inspect_data()` method gives a quick overview of the dataframe. it returns the first few rows, the shape, descriptive statistics, missing-value counts, and the number of duplicate rows.
+
+some pandas tools used here:
+
+- `head()` shows the first five rows
+- `shape` gives the number of rows and columns
+- `describe()` gives statistics like the mean, standard deviation, minimum, and maximum
+- `isnull().sum()` counts missing values in each column
+- `duplicated().sum()` counts rows that are duplicates
+
+when i checked this dataset, i got:
+
+- rows: 20,640
+- columns: 9
+- input features: 8
+- target columns: 1
+- missing values: 0
+- duplicate rows: 0
+
+the feature names are `MedInc`, `HouseAge`, `AveRooms`, `AveBedrms`, `Population`, `AveOccup`, `Latitude`, and `Longitude`. the target column is `MedHouseVal`.
+
+
+saving the processed data
+
+i used `pathlib` to build the output path. the script saves the csv in the `data/processed` folder, next to the `src` folder:
+
+    from pathlib import Path
+
+    destination = Path(__file__).resolve().parent.parent / "data" / "processed"
+    destination.mkdir(parents=True, exist_ok=True)
+
+    file_path = destination / "California_housing.csv"
+    self.data.to_csv(file_path, index=False)
+
+`Path(__file__).resolve()` starts from the location of this script, so the output doesn't depend on which folder the terminal is currently in.
+
+`mkdir()` creates the output folder if it isn't there yet. `parents=True` allows it to create any missing folders along the way, and `exist_ok=True` avoids an error if the folder already exists.
+
+`to_csv()` writes the dataframe to a csv file. using `index=False` means pandas won't add its row index as an extra column.
+
+the method checks that data has been loaded before trying to save it.
+
+
+things i had to remember
+
+1. use `columns=` when setting dataframe column names
+2. call `head()` with parentheses; `head` by itself doesn't run the method
+3. use `self.data` inside a class method to get the data stored on that object
+4. a local variable like `df` isn't automatically available inside another method
+5. `df.info()` prints information and returns `None`
+6. check that the data has been loaded before inspecting or saving it
+7. use `index=False` if the extra pandas index column isn't needed in the csv
+8. use `parents=True` when creating a path with parent folders
+
+
+quick recap
+
+today i loaded a real dataset with scikit-learn, turned its arrays into a pandas dataframe, and used a class to keep the steps organised. i also checked the dataframe for missing values and duplicates, then saved it as a csv file.
+
+this is a start on a reusable preprocessing workflow, rather than a bunch of unrelated commands.
+
+
+next up: building the model
+
+1. check that the processed csv was saved
+2. create `model.py`
+3. load the csv with pandas
+4. split the input features (`X`) from the target (`y`)
+5. make training and test sets
+6. create a linear regression model with scikit-learn
+7. train it and see how it performs
+
+that's it for day one. i don't need to memorise every line right away; it makes more sense to understand what each part does, try it out, and learn from any errors along the way.
