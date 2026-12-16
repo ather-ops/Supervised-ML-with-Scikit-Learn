@@ -1,173 +1,379 @@
-what we're learning today: loading, checking, and saving data
+# Linear Regression Learning Notes
 
-today i started a small linear regression project with a real dataset: california housing. i'm using scikit-learn to load it, then pandas to take a look at the data and save a copy.
+## Day 1 - Preprocessing the California Housing Data
 
-the basic steps are:
-1. load the dataset
-2. put the data into a pandas dataframe
-3. check what's in the dataframe
-4. look for missing or duplicate rows
-5. save the cleaned-up copy as a csv file
+### What I worked on
 
+Today I started the linear regression project. I worked with the California Housing
+dataset and learned how to turn the raw data into a clean CSV that can be used for
+training a model.
 
-project layout
+The basic workflow was:
 
-the project files are organised roughly like this:
+1. Load the dataset from Scikit-Learn.
+2. Separate the input features and the target value.
+3. Put the arrays into a Pandas DataFrame.
+4. Inspect the data for shape, statistics, missing values, and duplicates.
+5. Save the processed data in the `data/processed` folder.
 
-    Linear-Regression/
-    |-- data/
-    |   |-- processed/
-    |-- src/
-    |   |-- preprocessing.py
-    |-- evaluation/
-    |-- tests/
-    |-- notes/
-    |   |-- notes.txt
-    |-- requirements.txt
-    |-- .gitignore
-    |-- Readme.md
+I also kept the related preprocessing work inside a class called
+`DataPreprocessor`. This made the workflow easier to organise:
 
+```text
+Load data -> Inspect data -> Save data
+```
 
-loading the dataset
+### Loading the dataset
 
-scikit-learn has a helper that fetches the california housing dataset:
+Scikit-Learn provides the California Housing dataset through
+`fetch_california_housing()`.
 
-    from sklearn.datasets import fetch_california_housing
+```python
+from sklearn.datasets import fetch_california_housing
+
+dataset = fetch_california_housing()
+```
+
+The result contains:
+
+- `dataset.data`: input features, stored in `X`
+- `dataset.target`: values to predict, stored in `y`
+- `dataset.feature_names`: names of the input columns
+
+In general, `X` is the information used to make a prediction and `y` is the answer
+we want to learn.
+
+### Creating the DataFrame
+
+The data started as NumPy arrays. I converted it into a Pandas table so it would be
+easier to inspect and save:
+
+```python
+df = pd.DataFrame(
+    X,
+    columns=dataset.feature_names,
+)
+
+df["MedHouseVal"] = np.asarray(y)
+```
+
+The last line adds the target values as a column called `MedHouseVal`.
+
+The final table has:
+
+- 20,640 rows
+- 9 columns
+- 8 input features
+- 1 target column
+
+The input features are `MedInc`, `HouseAge`, `AveRooms`, `AveBedrms`,
+`Population`, `AveOccup`, `Latitude`, and `Longitude`.
+
+### Using a class
+
+I placed the preprocessing steps in `DataPreprocessor`.
+
+```python
+class DataPreprocessor:
+    def __init__(self):
+        self.data = None
+```
+
+Useful Python concepts:
+
+- `class` creates a type that groups related data and behaviour.
+- `__init__()` runs when an object is created.
+- `self` refers to the current object.
+- `self.data` is an attribute used to share information between methods.
+- A method is a function that belongs to a class.
+
+At the beginning, `self.data` is `None`. After loading the dataset, it becomes the
+Pandas DataFrame.
+
+### Loading data inside the class
+
+The `load_data()` method:
+
+1. Fetches the dataset.
+2. Separates `X` and `y`.
+3. Creates a DataFrame.
+4. Adds the target column.
+5. Stores the DataFrame in `self.data`.
+6. Returns the DataFrame.
+
+```python
+def load_data(self):
     dataset = fetch_california_housing()
+    X = dataset.data
+    y = dataset.target
 
-some useful parts of the result:
-
-- `dataset.data` has the input features, which we call `X`
-- `dataset.target` has the values we want to predict, which we call `y`
-- `dataset.feature_names` has the feature names
-
-the model uses `X` to learn how to predict `y`.
-
-
-turning the data into a dataframe
-
-i used pandas to put the feature data into a table, then added the target as another column:
-
-    df = pd.DataFrame(
-        X,
-        columns=dataset.feature_names
-    )
-
+    df = pd.DataFrame(X, columns=dataset.feature_names)
     df["MedHouseVal"] = np.asarray(y)
 
-`pd.DataFrame()` builds the table. the `columns` argument gives each feature its name, and the last line adds the target values. `np.asarray()` makes sure `y` is a numpy array.
+    self.data = df
+    return df
+```
 
-the finished dataframe has 8 input features and 1 target column.
+### Inspecting the data
 
+The `inspect_data()` method provides a quick health check for the dataset:
 
-using a class
+```python
+head = self.data.head()
+shape = self.data.shape
+statistics = self.data.describe()
+missing_values = self.data.isnull().sum()
+duplicate_values = self.data.duplicated().sum()
+```
 
-i put the related work into a class called `DataPreprocessor`. a class is a handy way to keep data and the methods that use it together.
+Pandas methods I used:
 
-a few python basics from this example:
+- `head()` shows the first five rows.
+- `shape` gives the number of rows and columns.
+- `describe()` gives summary statistics.
+- `isnull().sum()` counts missing values in each column.
+- `duplicated().sum()` counts duplicate rows.
 
-- `class` starts a class definition
-- `__init__()` runs when a new object is created
-- `self` refers to that particular object
-- `self.data` is an attribute where the object keeps the dataframe
-- a method is a function that belongs to a class
+My result showed:
 
-for example:
+- Missing values: 0
+- Duplicate rows: 0
+- 20,640 rows
+- 9 columns
 
-    class DataPreprocessor:
+The data did not need missing-value or duplicate-row removal for this project.
 
-        def __init__(self):
-            self.data = None
+### Saving the processed data
 
-at first, `self.data` is `None` because the dataset hasn't been loaded yet.
+I used `pathlib` so the output path does not depend on the terminal's current
+working folder.
 
+```python
+destination = (
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "processed"
+)
+destination.mkdir(parents=True, exist_ok=True)
 
-loading the data
+file_path = destination / "California_housing.csv"
+self.data.to_csv(file_path, index=False)
+```
 
-the `load_data()` method does a few things:
+`__file__` points to the current Python file. From `src/preprocessing.py`, the parent
+folder gives the `Linear-Regression` project folder.
 
-1. fetches the california housing dataset
-2. gets the feature data and target values
-3. creates a dataframe from the features
-4. adds the target column
-5. stores the dataframe in `self.data`
-6. returns the dataframe
+`mkdir(parents=True, exist_ok=True)` creates missing folders without raising an error
+if the folder already exists. `index=False` keeps Pandas from writing an extra index
+column into the CSV.
 
-storing it on `self.data` means the other methods on the same object can use it too.
+### Mistakes and things I had to remember
 
+- I used `X` and `y` in lowercase by mistake in one explanation; in the code they
+  normally refer to the feature matrix and target variable.
+- `head` must be called with parentheses: `head()`, not `head`.
+- `df.info()` prints information but returns `None`, so it should not be used as a
+  method that returns the DataFrame.
+- A local variable inside one method is not automatically available to another
+  method. That is why the DataFrame was stored in `self.data`.
+- I should check whether data is loaded before inspecting or saving it.
+- `columns=` is used when naming DataFrame columns from NumPy data.
+- `np.asarray(y)` ensures the target is passed as a NumPy array.
+- `index=False` prevents an unnecessary Pandas index column in the CSV.
+- `parents=True` allows `mkdir()` to create parent folders that do not exist.
 
-checking the data
+### Day 1 recap
 
-the `inspect_data()` method gives a quick overview of the dataframe. it returns the first few rows, the shape, descriptive statistics, missing-value counts, and the number of duplicate rows.
+Day 1 gave me a reusable preprocessing workflow:
 
-some pandas tools used here:
+```text
+Raw California Housing data
+    -> Pandas DataFrame
+    -> Data quality inspection
+    -> Processed CSV file
+```
 
-- `head()` shows the first five rows
-- `shape` gives the number of rows and columns
-- `describe()` gives statistics like the mean, standard deviation, minimum, and maximum
-- `isnull().sum()` counts missing values in each column
-- `duplicated().sum()` counts rows that are duplicates
+I did not memorise every method. The useful part was understanding why each step
+exists and verifying the result.
 
-when i checked this dataset, i got:
+---
 
-- rows: 20,640
-- columns: 9
-- input features: 8
-- target columns: 1
-- missing values: 0
-- duplicate rows: 0
+## Day 2 - Building and Evaluating a Linear Regression Model
 
-the feature names are `MedInc`, `HouseAge`, `AveRooms`, `AveBedrms`, `Population`, `AveOccup`, `Latitude`, and `Longitude`. the target column is `MedHouseVal`.
+### What I worked on
 
+On Day 2, I built a basic regression pipeline:
 
-saving the processed data
+```text
+Processed CSV
+    -> Train-test split
+    -> Linear regression model
+    -> Predictions
+    -> Evaluation metrics
+```
 
-i used `pathlib` to build the output path. the script saves the csv in the `data/processed` folder, next to the `src` folder:
+The model's job was to estimate `MedHouseVal` from the other eight features.
 
-    from pathlib import Path
+### Loading the processed data
 
-    destination = Path(__file__).resolve().parent.parent / "data" / "processed"
-    destination.mkdir(parents=True, exist_ok=True)
+The model class loaded the saved CSV with Pandas:
 
-    file_path = destination / "California_housing.csv"
-    self.data.to_csv(file_path, index=False)
+```python
+df = pd.read_csv("../data/processed/California_housing.csv")
 
-`Path(__file__).resolve()` starts from the location of this script, so the output doesn't depend on which folder the terminal is currently in.
+X = df.drop(columns=["MedHouseVal"])
+y = df["MedHouseVal"]
+```
 
-`mkdir()` creates the output folder if it isn't there yet. `parents=True` allows it to create any missing folders along the way, and `exist_ok=True` avoids an error if the folder already exists.
+This separates:
 
-`to_csv()` writes the dataframe to a csv file. using `index=False` means pandas won't add its row index as an extra column.
+- `X`: all input features
+- `y`: the target value to predict
 
-the method checks that data has been loaded before trying to save it.
+### Train-test split
 
+I divided the data into training and testing sets:
 
-things i had to remember
+```python
+from sklearn.model_selection import train_test_split
 
-1. use `columns=` when setting dataframe column names
-2. call `head()` with parentheses; `head` by itself doesn't run the method
-3. use `self.data` inside a class method to get the data stored on that object
-4. a local variable like `df` isn't automatically available inside another method
-5. `df.info()` prints information and returns `None`
-6. check that the data has been loaded before inspecting or saving it
-7. use `index=False` if the extra pandas index column isn't needed in the csv
-8. use `parents=True` when creating a path with parent folders
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+)
+```
 
+The split produces:
 
-quick recap
+- 80% training data: 16,512 rows
+- 20% testing data: 4,128 rows
 
-today i loaded a real dataset with scikit-learn, turned its arrays into a pandas dataframe, and used a class to keep the steps organised. i also checked the dataframe for missing values and duplicates, then saved it as a csv file.
+The training set is used to fit the model. The testing set is kept separate and is
+used to measure how well the model handles data it did not use for training.
 
-this is a start on a reusable preprocessing workflow, rather than a bunch of unrelated commands.
+`random_state=42` does not change the algorithm. It makes the random split reproducible,
+so the same split is produced each time.
 
+### Creating and training the model
 
-next up: building the model
+Scikit-Learn provides `LinearRegression`:
 
-1. check that the processed csv was saved
-2. create `model.py`
-3. load the csv with pandas
-4. split the input features (`X`) from the target (`y`)
-5. make training and test sets
-6. create a linear regression model with scikit-learn
-7. train it and see how it performs
+```python
+from sklearn.linear_model import LinearRegression
 
-that's it for day one. i don't need to memorise every line right away; it makes more sense to understand what each part does, try it out, and learn from any errors along the way.
+model = LinearRegression()
+model.fit(X_train, y_train)
+```
+
+`LinearRegression()` creates the model object. `fit()` trains it using the training
+features and training target.
+
+During fitting, the model learns coefficients that describe how each feature relates
+to the target.
+
+### Making predictions
+
+After training, I used the test features:
+
+```python
+y_pred = model.predict(X_test)
+```
+
+`y_pred` contains estimated house values. I compared these values with `y_test`,
+which contains the real house values.
+
+### Evaluating the model
+
+I used four common regression metrics:
+
+| Metric | What it means |
+| --- | --- |
+| MSE | Average of squared prediction errors |
+| MAE | Average absolute prediction error |
+| RMSE | Square root of MSE, in the target's units |
+| R2 | How much target variance the model explains |
+
+The evaluation code used:
+
+```python
+from sklearn.metrics import (
+    mean_squared_error,
+    mean_absolute_error,
+    r2_score,
+)
+
+mse = mean_squared_error(y_test, y_pred)
+mae = mean_absolute_error(y_test, y_pred)
+rmse = np.sqrt(mse)
+r2 = r2_score(y_test, y_pred)
+```
+
+### How I read the metrics
+
+- MSE, MAE, and RMSE should be lower.
+- R2 should generally be closer to 1.
+- MSE and RMSE penalise larger errors more heavily.
+- MAE is easier to read directly because it is the average error size.
+- R2 is useful for comparing overall explained variance, but it should not be the
+  only metric.
+
+### Model results
+
+On the test split, the model produced:
+
+| Metric | Result |
+| --- | ---: |
+| MSE | 0.5558915986952442 |
+| MAE | 0.5332001304956558 |
+| RMSE | 0.7455813830127764 |
+| R2 Score | 0.5757877060324511 |
+
+My interpretation: the model explains about 57.6% of the variance in the test target.
+The result is usable as a first baseline, but it is not close enough to call the
+model highly accurate.
+
+### Mistakes and things I had to remember
+
+- The evaluation folder is spelled `evalution` in the current project structure,
+  while the normal English spelling is `evaluation`. I should keep the folder and
+  import consistent until it is renamed.
+- The class method was initially named `evalute`, but the word is usually
+  spelled `evaluate`. Method names in Python must match exactly at the import and
+  call sites.
+- A trained model is not yet useful without first checking that the training data
+  and test data were created correctly.
+- `fit()` and `predict()` are different operations. `fit()` learns from the data;
+  `predict()` uses the trained model to estimate values.
+- `X_train` and `y_train` belong together, and `X_test` and `y_test` belong together.
+- The test data must not be used to train the model.
+- The target in a regression problem is continuous, not a fixed class label.
+- R2 close to 1 is better, but MSE and MAE should also be considered.
+- Results can be reproduced by keeping `random_state=42`, although exact output also
+  depends on the dataset and the split settings.
+
+### Day 2 recap
+
+Day 2 turned the preprocessed data into a working regression baseline:
+
+```text
+X and y
+    -> 80/20 train-test split
+    -> Fit LinearRegression
+    -> Predict y_test
+    -> Compare using MSE, MAE, RMSE, and R2
+```
+
+The current result is a baseline. The next step is to learn how to improve it or
+compare it with more suitable models rather than assuming that fitting a model once
+is the end of the work.
+
+### What I want to practice next
+
+1. Rename misspelled folders and methods consistently.
+2. Read data using paths that do not depend on the terminal working directory.
+3. Write focused tests for preprocessing and model methods.
+4. Try scaling or feature transformations.
+5. Compare linear regression with Ridge, Lasso, and Random Forest.
+6. Use cross-validation instead of judging the model from one split.
