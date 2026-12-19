@@ -1,0 +1,122 @@
+
+LOGISTIC REGRESSION — PROJECT NOTES
+
+1. WHAT IS LOGISTIC REGRESSION?
+
+Logistic Regression is a supervised machine learning algorithm used mainly for classification.
+
+It predicts the probability that an input belongs to a particular class.
+
+2. DATASET
+
+Dataset: Breast Cancer Wisconsin
+
+Samples: 569
+Features: 30
+Target classes:
+0 = Malignant
+1 = Benign
+
+3. DATA PREPROCESSING
+
+- Loaded dataset using load_breast_cancer().
+- Converted data into a Pandas DataFrame.
+- Saved processed data as CSV.
+- Separated features (X) and target (y).
+- Used train_test_split().
+
+4. TRAIN-TEST SPLIT
+
+Training data: 455 samples
+Testing data: 114 samples
+
+Used:
+test_size=0.2
+random_state=42
+stratify=y
+
+Stratification maintains class proportions across splits.
+
+5. FEATURE SCALING
+
+Used StandardScaler.
+
+StandardScaler transforms features to have approximately:
+- Mean = 0
+- Standard deviation = 1
+
+Scaling is performed inside a Pipeline to avoid fitting the scaler on test data.
+
+6. PIPELINE
+
+Used Scikit-Learn Pipeline:
+
+StandardScaler → LogisticRegression
+
+Pipeline connects preprocessing and model training into one workflow.
+
+7. MODEL TRAINING
+
+Algorithm: LogisticRegression
+max_iter=1000
+
+Used fit() to train the model.
+
+8. PREDICTION
+
+predict():
+Returns predicted class labels.
+
+predict_proba():
+Returns probability estimates for each class.
+
+9. EVALUATION METRICS
+
+Accuracy:
+Overall proportion of correct predictions.
+
+Precision:
+Proportion of predicted positive samples that are correct.
+
+Recall:
+Proportion of actual positive samples correctly identified.
+
+F1-score:
+Harmonic mean of precision and recall.
+
+Confusion Matrix:
+Shows correct and incorrect predictions by class.
+
+Classification Report:
+Displays precision, recall, F1-score and support for each class.
+
+10. FINAL RESULTS
+
+Accuracy: 98.25%
+
+Malignant Precision: 97.62%
+Malignant Recall: 97.62%
+Malignant F1-score: 97.62%
+
+Test samples: 114
+
+Confusion Matrix:
+
+[[41  1]
+ [ 1 71]]
+
+11. IMPORTANT LEARNINGS
+
+- Binary classification
+- Logistic Regression
+- StandardScaler
+- Train-test split
+- Stratified sampling
+- Scikit-Learn Pipeline
+- Probability prediction
+- Classification metrics
+- Modular project structure
+
+NOTE:
+This project is for machine learning education only.
+Model predictions are not medical diagnoses.

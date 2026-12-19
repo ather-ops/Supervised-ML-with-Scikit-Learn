@@ -1,4 +1,3 @@
-import pandas as pd
 from src.model import LinearRegressionModel
 from evalution.evaluate import ModelEvaluation
 
